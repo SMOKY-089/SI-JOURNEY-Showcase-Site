@@ -1,0 +1,2373 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Understanding Before Intervening — Unakal Field Study | Team 4, KLE Tech</title>
+
+  <!-- Editorial & Architectural Typography -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Syne:wght@600;700;800&display=swap" rel="stylesheet" />
+
+  <style>
+    /* ==========================================================================
+       1. DESIGN TOKENS — ARCHITECTURAL EDITORIAL DOCUMENTARY
+       ========================================================================== */
+    :root {
+      --bg-obsidian: #070709;
+      --bg-charcoal: #111115;
+      --bg-slate: #181A1F;
+      --bg-glass: rgba(17, 17, 21, 0.72);
+      --border-subtle: rgba(244, 241, 234, 0.09);
+      --border-strong: rgba(244, 241, 234, 0.18);
+
+      --terracotta: #D96B43;
+      --terracotta-glow: rgba(217, 107, 67, 0.28);
+      --amber: #F2B84B;
+      --amber-glow: rgba(242, 184, 75, 0.22);
+
+      --chalk: #F4F1EA;
+      --chalk-muted: #A6A298;
+      --chalk-dim: #6E6B64;
+
+      --font-display: 'Syne', sans-serif;
+      --font-serif: 'Instrument Serif', Georgia, serif;
+      --font-body: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+
+      --radius-sm: 8px;
+      --radius-md: 14px;
+      --radius-lg: 20px;
+      --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      background-color: var(--bg-obsidian);
+      color: var(--chalk);
+      font-family: var(--font-body);
+      font-size: 16px;
+      line-height: 1.65;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      background-color: var(--bg-obsidian);
+      color: var(--chalk);
+      position: relative;
+      overflow-x: hidden;
+    }
+
+    body.custom-cursor-active,
+    body.custom-cursor-active a,
+    body.custom-cursor-active button,
+    body.custom-cursor-active [role="button"] {
+      cursor: none;
+    }
+
+    ::selection {
+      background: var(--terracotta);
+      color: var(--bg-obsidian);
+    }
+
+    /* ==========================================================================
+       2. PRELOADER CURTAIN
+       ========================================================================== */
+    .preloader {
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      background: var(--bg-obsidian);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 32px;
+      transition: transform 0.85s var(--ease-out), opacity 0.6s ease;
+    }
+
+    .preloader.is-hidden {
+      transform: translateY(-100%);
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .preloader-top,
+    .preloader-bottom {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--chalk-muted);
+    }
+
+    .preloader-center {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--border-subtle);
+      padding-bottom: 16px;
+    }
+
+    .preloader-title {
+      font-family: var(--font-serif);
+      font-style: italic;
+      font-size: clamp(1.8rem, 4vw, 3.2rem);
+      color: var(--chalk);
+    }
+
+    .preloader-count {
+      font-family: var(--font-display);
+      font-size: clamp(3.2rem, 8vw, 6.5rem);
+      font-weight: 800;
+      line-height: 1;
+      color: var(--terracotta);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* ==========================================================================
+       3. WEBGL CANVAS, FILM GRAIN & MAGNETIC CURSOR
+       ========================================================================== */
+    #webgl-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      z-index: 0;
+      pointer-events: none;
+      opacity: 0.85;
+      transition: opacity 0.5s ease;
+    }
+
+    body.fx-no-webgl #webgl-canvas {
+      opacity: 0;
+    }
+
+    .film-grain {
+      position: fixed;
+      inset: -50%;
+      width: 200%;
+      height: 200%;
+      z-index: 900;
+      pointer-events: none;
+      opacity: 0.045;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+      animation: grainShift 6s steps(8) infinite;
+      transition: opacity 0.3s ease;
+    }
+
+    body.fx-no-grain .film-grain {
+      opacity: 0;
+    }
+
+    @keyframes grainShift {
+      0%, 100% { transform: translate(0, 0); }
+      20% { transform: translate(-2%, 2%); }
+      40% { transform: translate(2%, -1%); }
+      60% { transform: translate(-1%, -2%); }
+      80% { transform: translate(1%, 2%); }
+    }
+
+    .cursor-dot,
+    .cursor-ring {
+      position: fixed;
+      top: 0;
+      left: 0;
+      pointer-events: none;
+      z-index: 9500;
+      transform: translate(-50%, -50%);
+      display: none;
+    }
+
+    body.custom-cursor-active .cursor-dot,
+    body.custom-cursor-active .cursor-ring {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .cursor-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--terracotta);
+      transition: transform 0.2s var(--ease-out), opacity 0.2s ease;
+    }
+
+    .cursor-ring {
+      width: 36px;
+      height: 36px;
+      border-radius: 999px;
+      border: 1px solid rgba(244, 241, 234, 0.38);
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: 0.1em;
+      color: var(--bg-obsidian);
+      transition: width 0.28s var(--ease-out), height 0.28s var(--ease-out), background-color 0.25s ease, border-color 0.25s ease;
+    }
+
+    .cursor-ring.is-labeled {
+      width: 82px;
+      height: 32px;
+      background: var(--amber);
+      border-color: var(--amber);
+    }
+
+    .cursor-ring.is-labeled + .cursor-dot {
+      opacity: 0;
+    }
+
+    /* ==========================================================================
+       4. FLOATING TOP NAV & BOTTOM-RIGHT FX HUD
+       ========================================================================== */
+    .top-nav {
+      position: fixed;
+      top: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 500;
+      width: min(94vw, 1140px);
+      background: var(--bg-glass);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid var(--border-subtle);
+      border-radius: 999px;
+      padding: 10px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .nav-brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      text-decoration: none;
+      color: var(--chalk);
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .nav-pulse {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--terracotta);
+      box-shadow: 0 0 12px var(--terracotta);
+    }
+
+    .nav-links {
+      display: none;
+      align-items: center;
+      gap: 20px;
+    }
+
+    @media (min-width: 820px) {
+      .nav-links {
+        display: flex;
+      }
+    }
+
+    .nav-links a {
+      color: var(--chalk-muted);
+      text-decoration: none;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      transition: color 0.2s ease;
+    }
+
+    .nav-links a:hover {
+      color: var(--chalk);
+    }
+
+    .nav-coords {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--amber);
+      letter-spacing: 0.04em;
+    }
+
+    .scroll-progress-bar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      height: 2px;
+      width: 0%;
+      background: linear-gradient(90deg, var(--terracotta), var(--amber));
+      z-index: 600;
+    }
+
+    /* Floating Bottom-Right FX Controls HUD */
+    .fx-hud {
+      position: fixed;
+      bottom: 18px;
+      right: 18px;
+      z-index: 500;
+      background: var(--bg-glass);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid var(--border-strong);
+      border-radius: 999px;
+      padding: 6px 8px 6px 14px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      box-shadow: 0 12px 36px rgba(0, 0, 0, 0.45);
+    }
+
+    .fx-hud-label {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--chalk-muted);
+      margin-right: 4px;
+    }
+
+    .fx-btn {
+      background: rgba(244, 241, 234, 0.05);
+      color: var(--chalk-muted);
+      border: 1px solid var(--border-subtle);
+      border-radius: 999px;
+      padding: 5px 10px;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      transition: all 0.2s ease;
+    }
+
+    .fx-btn.is-on {
+      background: rgba(217, 107, 67, 0.18);
+      border-color: var(--terracotta);
+      color: var(--chalk);
+    }
+
+    @media (max-width: 560px) {
+      .fx-hud {
+        bottom: 12px;
+        right: 12px;
+        left: 12px;
+        justify-content: space-between;
+      }
+      .fx-hud-label {
+        display: none;
+      }
+    }
+
+    /* ==========================================================================
+       5. CORE LAYOUT & TYPOGRAPHY
+       ========================================================================== */
+    .page-shell {
+      position: relative;
+      z-index: 2;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 1140px;
+      margin: 0 auto;
+      padding: 0 24px;
+    }
+
+    section {
+      padding: clamp(72px, 10vw, 120px) 0;
+      position: relative;
+    }
+
+    .section-divider {
+      height: 1px;
+      width: 100%;
+      background: linear-gradient(90deg, transparent, var(--border-strong), transparent);
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      font-weight: 500;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--terracotta);
+      margin-bottom: 16px;
+    }
+
+    .eyebrow::before {
+      content: "";
+      width: 24px;
+      height: 1px;
+      background: var(--terracotta);
+    }
+
+    .display-h2 {
+      font-family: var(--font-display);
+      font-size: clamp(2rem, 4.5vw, 3.4rem);
+      font-weight: 700;
+      line-height: 1.08;
+      letter-spacing: -0.025em;
+      color: var(--chalk);
+      margin-bottom: 16px;
+    }
+
+    .display-h2 em {
+      font-family: var(--font-serif);
+      font-style: italic;
+      font-weight: 400;
+      color: var(--amber);
+    }
+
+    .lead-copy {
+      font-size: clamp(1rem, 1.6vw, 1.15rem);
+      color: var(--chalk-muted);
+      max-width: 62ch;
+      margin-bottom: 40px;
+    }
+
+    /* ==========================================================================
+       6. HERO SECTION
+       ========================================================================== */
+    .hero {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      padding-top: 112px;
+      padding-bottom: 64px;
+    }
+
+    .hero-meta-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px 24px;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--chalk-muted);
+      margin-bottom: 24px;
+    }
+
+    .hero-meta-strip span {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .hero-meta-strip strong {
+      color: var(--amber);
+      font-weight: 600;
+    }
+
+    .hero-title {
+      font-family: var(--font-display);
+      font-size: clamp(2.8rem, 7.6vw, 6.2rem);
+      font-weight: 800;
+      line-height: 0.98;
+      letter-spacing: -0.035em;
+      color: var(--chalk);
+      margin-bottom: 22px;
+    }
+
+    .hero-title .serif-accent {
+      font-family: var(--font-serif);
+      font-style: italic;
+      font-weight: 400;
+      color: var(--terracotta);
+      letter-spacing: -0.01em;
+    }
+
+    .hero-subtitle {
+      font-size: clamp(1.05rem, 1.9vw, 1.28rem);
+      color: var(--chalk-muted);
+      max-width: 60ch;
+      margin-bottom: 44px;
+      line-height: 1.6;
+    }
+
+    .hero-metrics {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 14px;
+    }
+
+    @media (min-width: 768px) {
+      .hero-metrics {
+        grid-template-columns: repeat(4, 1fr);
+      }
+    }
+
+    /* ==========================================================================
+       7. 3D PERSPECTIVE TILT & SPOTLIGHT BENTO CARDS
+       ========================================================================== */
+    .spotlight-card {
+      position: relative;
+      background: linear-gradient(160deg, rgba(24, 26, 31, 0.85), rgba(17, 17, 21, 0.92));
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 24px;
+      overflow: hidden;
+      transform-style: preserve-3d;
+      transition: transform 0.25s var(--ease-out), border-color 0.25s ease;
+    }
+
+    .spotlight-card::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      background: radial-gradient(
+        420px circle at var(--mx, 50%) var(--my, 50%),
+        rgba(217, 107, 67, 0.16),
+        transparent 60%
+      );
+      opacity: 0;
+      transition: opacity 0.3s ease;
+      pointer-events: none;
+    }
+
+    .spotlight-card:hover::before {
+      opacity: 1;
+    }
+
+    .spotlight-card:hover {
+      border-color: rgba(217, 107, 67, 0.45);
+    }
+
+    .metric-val {
+      font-family: var(--font-display);
+      font-size: clamp(1.6rem, 3vw, 2.3rem);
+      font-weight: 800;
+      color: var(--chalk);
+      line-height: 1.1;
+      margin-bottom: 6px;
+    }
+
+    .metric-val span {
+      color: var(--terracotta);
+    }
+
+    .metric-lbl {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--chalk-muted);
+    }
+
+    /* Section 01 Bento Grid */
+    .bento-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 16px;
+    }
+
+    @media (min-width: 768px) {
+      .bento-grid {
+        grid-template-columns: repeat(12, 1fr);
+      }
+      .bento-span-7 { grid-column: span 7; }
+      .bento-span-5 { grid-column: span 5; }
+      .bento-span-4 { grid-column: span 4; }
+    }
+
+    .bento-tag {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--amber);
+      margin-bottom: 12px;
+      display: block;
+    }
+
+    .bento-card-title {
+      font-family: var(--font-display);
+      font-size: 1.35rem;
+      font-weight: 700;
+      margin-bottom: 10px;
+      color: var(--chalk);
+    }
+
+    .bento-card-body {
+      font-size: 14.5px;
+      color: var(--chalk-muted);
+      line-height: 1.65;
+    }
+
+    .bento-card-body strong {
+      color: var(--chalk);
+    }
+
+    .pill-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 16px;
+    }
+
+    .mono-pill {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(244, 241, 234, 0.05);
+      border: 1px solid var(--border-subtle);
+      color: var(--chalk);
+    }
+
+    /* ==========================================================================
+       8. SECTION 02: FIELD ARCHIVE (PHOTOS & VIDEO + WIREFRAME FALLBACK)
+       ========================================================================== */
+    .archive-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+
+    @media (min-width: 640px) {
+      .archive-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    @media (min-width: 960px) {
+      .archive-grid {
+        grid-template-columns: repeat(3, 1fr);
+      }
+    }
+
+    .archive-card {
+      background: var(--bg-charcoal);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      transition: border-color 0.25s ease, transform 0.25s var(--ease-out);
+    }
+
+    .archive-card:hover {
+      border-color: var(--terracotta);
+      transform: translateY(-4px);
+    }
+
+    .archive-frame {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 4 / 3;
+      background: var(--bg-slate);
+      overflow: hidden;
+    }
+
+    .archive-frame img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      transition: transform 0.6s var(--ease-out);
+    }
+
+    .archive-card:hover .archive-frame img {
+      transform: scale(1.06);
+    }
+
+    /* Architectural Wireframe Placeholder (shown cleanly when local file is absent) */
+    .wireframe-placeholder {
+      position: absolute;
+      inset: 0;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      text-align: center;
+      background-color: #101116;
+      background-image:
+        linear-gradient(rgba(244, 241, 234, 0.04) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(244, 241, 234, 0.04) 1px, transparent 1px);
+      background-size: 20px 20px;
+    }
+
+    .archive-frame.is-missing img {
+      display: none;
+    }
+
+    .archive-frame.is-missing .wireframe-placeholder {
+      display: flex;
+    }
+
+    .wf-corner {
+      position: absolute;
+      width: 12px;
+      height: 12px;
+      border-color: var(--terracotta);
+      border-style: solid;
+      opacity: 0.7;
+    }
+    .wf-tl { top: 10px; left: 10px; border-width: 1.5px 0 0 1.5px; }
+    .wf-tr { top: 10px; right: 10px; border-width: 1.5px 1.5px 0 0; }
+    .wf-bl { bottom: 10px; left: 10px; border-width: 0 0 1.5px 1.5px; }
+    .wf-br { bottom: 10px; right: 10px; border-width: 0 1.5px 1.5px 0; }
+
+    .wf-badge {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--amber);
+      background: rgba(242, 184, 75, 0.1);
+      border: 1px solid rgba(242, 184, 75, 0.35);
+      padding: 4px 10px;
+      border-radius: 4px;
+      margin-bottom: 8px;
+    }
+
+    .wf-sub {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--chalk-dim);
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+
+    .archive-caption {
+      padding: 14px 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      border-top: 1px solid var(--border-subtle);
+    }
+
+    .archive-caption-title {
+      font-size: 13.5px;
+      font-weight: 600;
+      color: var(--chalk);
+    }
+
+    .archive-caption-idx {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--terracotta);
+    }
+
+    /* Video Card */
+    .video-shell {
+      background: var(--bg-charcoal);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+    }
+
+    .video-stage {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      background: #0c0d10;
+    }
+
+    .video-stage video {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .video-stage.is-missing video {
+      display: none;
+    }
+
+    .video-stage.is-missing .wireframe-placeholder {
+      display: flex;
+    }
+
+    .video-meta {
+      padding: 16px 22px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      border-top: 1px solid var(--border-subtle);
+    }
+
+    /* Lightbox */
+    .lightbox {
+      position: fixed;
+      inset: 0;
+      z-index: 8000;
+      background: rgba(7, 7, 9, 0.94);
+      backdrop-filter: blur(12px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+
+    .lightbox.is-open {
+      display: flex;
+    }
+
+    .lightbox-content {
+      max-width: 960px;
+      width: 100%;
+      text-align: center;
+    }
+
+    .lightbox-content img {
+      max-width: 100%;
+      max-height: 78vh;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border-strong);
+      object-fit: contain;
+    }
+
+    .lightbox-cap {
+      margin-top: 14px;
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      color: var(--chalk-muted);
+    }
+
+    .lightbox-close {
+      position: fixed;
+      top: 24px;
+      right: 24px;
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      background: var(--bg-slate);
+      border: 1px solid var(--border-strong);
+      color: var(--chalk);
+      font-size: 22px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* ==========================================================================
+       9. SECTION 03: INTERACTIVE 3D FLIP ASSUMPTION CARDS
+       ========================================================================== */
+    .section-head-flex {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 16px;
+      margin-bottom: 36px;
+    }
+
+    .section-head-flex .lead-copy {
+      margin-bottom: 0;
+    }
+
+    .btn-editorial {
+      background: transparent;
+      color: var(--chalk);
+      border: 1px solid var(--border-strong);
+      border-radius: 999px;
+      padding: 10px 20px;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      transition: all 0.25s var(--ease-out);
+    }
+
+    .btn-editorial:hover {
+      background: var(--terracotta);
+      border-color: var(--terracotta);
+      color: var(--bg-obsidian);
+    }
+
+    .flip-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 18px;
+    }
+
+    @media (min-width: 768px) {
+      .flip-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    .flip-card {
+      perspective: 1200px;
+      min-height: 250px;
+    }
+
+    .flip-inner {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      min-height: 250px;
+      transform-style: preserve-3d;
+      transition: transform 0.7s var(--ease-out);
+    }
+
+    .flip-card.is-flipped .flip-inner {
+      transform: rotateY(180deg);
+    }
+
+    .flip-face {
+      position: absolute;
+      inset: 0;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      border-radius: var(--radius-md);
+      padding: 26px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      border: 1px solid var(--border-subtle);
+    }
+
+    .flip-front {
+      background: linear-gradient(155deg, var(--bg-slate), var(--bg-charcoal));
+    }
+
+    .flip-back {
+      background: linear-gradient(155deg, rgba(217, 107, 67, 0.16), var(--bg-charcoal));
+      border-color: rgba(217, 107, 67, 0.5);
+      transform: rotateY(180deg);
+    }
+
+    .flip-eyebrow {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--chalk-muted);
+    }
+
+    .flip-status {
+      color: var(--amber);
+      font-weight: 600;
+    }
+
+    .flip-quote {
+      font-family: var(--font-serif);
+      font-style: italic;
+      font-size: clamp(1.3rem, 2.2vw, 1.65rem);
+      line-height: 1.3;
+      color: var(--chalk);
+      margin: 14px 0;
+    }
+
+    .flip-evidence {
+      font-size: 14.5px;
+      line-height: 1.6;
+      color: var(--chalk);
+      margin: 12px 0;
+    }
+
+    .flip-cue {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--terracotta);
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+
+    /* ==========================================================================
+       10. SECTION 04: ANIMATED SVG FIVE WHYS NODE GRAPH & PLACE LENS
+       ========================================================================== */
+    .graph-container {
+      background: var(--bg-charcoal);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 28px;
+      margin-bottom: 28px;
+    }
+
+    .svg-graph-wrap {
+      width: 100%;
+      overflow-x: auto;
+      padding-bottom: 8px;
+    }
+
+    .why-svg {
+      width: 100%;
+      min-width: 680px;
+      height: 170px;
+      display: block;
+    }
+
+    .svg-link {
+      stroke: rgba(244, 241, 234, 0.14);
+      stroke-width: 2;
+      fill: none;
+      transition: stroke 0.4s ease;
+    }
+
+    .svg-link.is-lit {
+      stroke: var(--terracotta);
+      stroke-width: 3;
+      filter: drop-shadow(0 0 6px var(--terracotta));
+    }
+
+    .svg-node-circle {
+      fill: var(--bg-slate);
+      stroke: var(--border-strong);
+      stroke-width: 2;
+      transition: all 0.3s ease;
+    }
+
+    .svg-node-group {
+      cursor: pointer;
+    }
+
+    .svg-node-group.is-active .svg-node-circle {
+      fill: var(--terracotta);
+      stroke: var(--amber);
+      filter: drop-shadow(0 0 12px var(--terracotta));
+    }
+
+    .svg-node-group.is-passed .svg-node-circle {
+      fill: rgba(217, 107, 67, 0.3);
+      stroke: var(--terracotta);
+    }
+
+    .svg-node-label {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      fill: var(--chalk-muted);
+      text-anchor: middle;
+    }
+
+    .svg-node-group.is-active .svg-node-label {
+      fill: var(--amber);
+      font-weight: 600;
+    }
+
+    .why-detail-panel {
+      margin-top: 20px;
+      padding-top: 20px;
+      border-top: 1px solid var(--border-subtle);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .why-detail-text {
+      max-width: 68ch;
+    }
+
+    .why-detail-tag {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--amber);
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      margin-bottom: 6px;
+    }
+
+    .why-detail-title {
+      font-family: var(--font-display);
+      font-size: 1.3rem;
+      margin-bottom: 6px;
+    }
+
+    .why-detail-desc {
+      font-size: 14.5px;
+      color: var(--chalk-muted);
+    }
+
+    /* PLACE Framework Lens Switcher */
+    .place-box {
+      background: var(--bg-charcoal);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 28px;
+    }
+
+    .place-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 20px;
+    }
+
+    .place-tab {
+      background: rgba(244, 241, 234, 0.04);
+      border: 1px solid var(--border-subtle);
+      color: var(--chalk-muted);
+      padding: 9px 16px;
+      border-radius: 999px;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      transition: all 0.2s ease;
+    }
+
+    .place-tab.is-active {
+      background: var(--amber);
+      border-color: var(--amber);
+      color: var(--bg-obsidian);
+    }
+
+    .place-content h4 {
+      font-family: var(--font-display);
+      font-size: 1.25rem;
+      margin-bottom: 8px;
+    }
+
+    .place-content p {
+      font-size: 15px;
+      color: var(--chalk-muted);
+      max-width: 72ch;
+    }
+
+    /* ==========================================================================
+       11. SECTION 05: FIVE-PHASE FIELD JOURNEY STEPPER
+       ========================================================================== */
+    .phase-nav-strip {
+      display: flex;
+      gap: 10px;
+      overflow-x: auto;
+      padding-bottom: 10px;
+      margin-bottom: 20px;
+      scrollbar-width: none;
+    }
+
+    .phase-nav-strip::-webkit-scrollbar {
+      display: none;
+    }
+
+    .phase-btn {
+      flex-shrink: 0;
+      background: var(--bg-charcoal);
+      border: 1px solid var(--border-subtle);
+      color: var(--chalk-muted);
+      border-radius: var(--radius-sm);
+      padding: 12px 18px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      transition: all 0.25s var(--ease-out);
+    }
+
+    .phase-btn.is-active {
+      background: var(--terracotta);
+      border-color: var(--terracotta);
+      color: var(--bg-obsidian);
+      font-weight: 600;
+    }
+
+    .phase-stage {
+      background: var(--bg-charcoal);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: clamp(24px, 4vw, 38px);
+    }
+
+    .phase-pane {
+      display: none;
+    }
+
+    .phase-pane.is-active {
+      display: block;
+      animation: paneFade 0.35s var(--ease-out);
+    }
+
+    @keyframes paneFade {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .phase-pane h3 {
+      font-family: var(--font-display);
+      font-size: clamp(1.45rem, 3vw, 2rem);
+      margin-bottom: 14px;
+    }
+
+    .phase-pane p {
+      color: var(--chalk-muted);
+      font-size: 15.5px;
+      margin-bottom: 14px;
+      max-width: 72ch;
+    }
+
+    .phase-pane strong {
+      color: var(--chalk);
+    }
+
+    .phase-split {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 14px;
+      margin-top: 18px;
+    }
+
+    @media (min-width: 680px) {
+      .phase-split {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    .phase-subcard {
+      background: var(--bg-slate);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm);
+      padding: 18px;
+    }
+
+    .phase-subcard-label {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--amber);
+      margin-bottom: 6px;
+    }
+
+    .phase-subcard p {
+      font-size: 14px;
+      margin-bottom: 0;
+    }
+
+    /* ==========================================================================
+       12. KINETIC MARQUEE, TAKEAWAYS & FOOTER
+       ========================================================================== */
+    .marquee-band {
+      overflow: hidden;
+      border-top: 1px solid var(--border-subtle);
+      border-bottom: 1px solid var(--border-subtle);
+      padding: 24px 0;
+      background: rgba(17, 17, 21, 0.7);
+    }
+
+    .marquee-track {
+      display: flex;
+      width: max-content;
+      gap: 48px;
+      animation: marqueeScroll 28s linear infinite;
+    }
+
+    .marquee-track span {
+      font-family: var(--font-display);
+      font-size: clamp(1.5rem, 3.2vw, 2.4rem);
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--chalk);
+      white-space: nowrap;
+    }
+
+    .marquee-track .dot {
+      color: var(--terracotta);
+    }
+
+    @keyframes marqueeScroll {
+      0% { transform: translateX(0); }
+      100% { transform: translateX(-50%); }
+    }
+
+    .takeaway-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 18px;
+    }
+
+    @media (min-width: 720px) {
+      .takeaway-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    footer {
+      border-top: 1px solid var(--border-subtle);
+      padding: 56px 0 96px;
+      background: var(--bg-charcoal);
+    }
+
+    .footer-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 28px;
+    }
+
+    @media (min-width: 720px) {
+      .footer-grid {
+        grid-template-columns: 1.3fr 1fr;
+      }
+    }
+
+    .team-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    .team-chip {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      padding: 6px 13px;
+      border-radius: 999px;
+      background: var(--bg-slate);
+      border: 1px solid var(--border-subtle);
+      color: var(--chalk);
+    }
+  </style>
+</head>
+<body>
+
+  <!-- PRELOADER CURTAIN -->
+  <div class="preloader" id="preloader" aria-hidden="true">
+    <div class="preloader-top">
+      <span>KLE Technological University • CEER</span>
+      <span>15.3712° N, 75.1180° E</span>
+    </div>
+    <div class="preloader-center">
+      <div class="preloader-title">Unakal Field Study</div>
+      <div class="preloader-count" id="preloaderCount">00</div>
+    </div>
+    <div class="preloader-bottom">
+      <span>Social Innovation Exhibition • Team 4 (Div J1)</span>
+      <span>Loading Field Archive</span>
+    </div>
+  </div>
+
+  <!-- THREE.JS 3D PARTICLE TOPOGRAPHY CANVAS -->
+  <canvas id="webgl-canvas" aria-hidden="true"></canvas>
+
+  <!-- ANIMATED FILM GRAIN OVERLAY -->
+  <div class="film-grain" aria-hidden="true"></div>
+
+  <!-- CUSTOM MAGNETIC CURSOR -->
+  <div class="cursor-ring" id="cursorRing" aria-hidden="true"></div>
+  <div class="cursor-dot" id="cursorDot" aria-hidden="true"></div>
+
+  <!-- TOP SCROLL PROGRESS -->
+  <div class="scroll-progress-bar" id="scrollProgress"></div>
+
+  <!-- FLOATING GLASSMORPHIC TOP NAV -->
+  <nav class="top-nav" aria-label="Primary Navigation">
+    <a href="#top" class="nav-brand" data-cursor="TOP">
+      <span class="nav-pulse"></span>
+      <span>Team 4 • Div J1</span>
+    </a>
+    <div class="nav-links">
+      <a href="#school" data-cursor="READ">01 School</a>
+      <a href="#archive" data-cursor="VIEW">02 Archive</a>
+      <a href="#assumptions" data-cursor="FLIP">03 Evidence</a>
+      <a href="#analysis" data-cursor="TRACE">04 Five Whys</a>
+      <a href="#journey" data-cursor="EXPLORE">05 Phases</a>
+    </div>
+    <div class="nav-coords">15.3712° N, 75.1180° E</div>
+  </nav>
+
+  <!-- FLOATING BOTTOM-RIGHT FX CONTROLS HUD -->
+  <div class="fx-hud" role="region" aria-label="Visual Effects Controls">
+    <span class="fx-hud-label">FX HUD</span>
+    <button type="button" class="fx-btn is-on" id="toggleWebgl" onclick="toggleFX('webgl')">3D Field</button>
+    <button type="button" class="fx-btn is-on" id="toggleCursor" onclick="toggleFX('cursor')">Cursor</button>
+    <button type="button" class="fx-btn is-on" id="toggleGrain" onclick="toggleFX('grain')">Grain</button>
+  </div>
+
+  <!-- MAIN DOCUMENTARY SHELL -->
+  <div class="page-shell" id="top">
+
+    <!-- ====================================================================
+         HERO: ARCHITECTURAL EDITORIAL MASTHEAD
+         ==================================================================== -->
+    <header class="hero container">
+      <div class="hero-meta-strip reveal-up">
+        <span>Site: <strong>Sarkari Hiriya Prathamika Shaale, Unakal, Hubballi</strong></span>
+        <span>Centre for Engineering Education Research (CEER)</span>
+      </div>
+
+      <h1 class="hero-title reveal-up">
+        Understanding<br />
+        <span class="serif-accent">Before</span> Intervening.
+      </h1>
+
+      <p class="hero-subtitle reveal-up">
+        A chronological five-phase field study documenting how a resilient government primary school in Shri Siddheshwara Ashraya Colony operates—and why listening to existing routines matters more than imposing new hardware.
+      </p>
+
+      <div class="hero-metrics reveal-up">
+        <div class="spotlight-card tilt-card">
+          <div class="metric-val">113<span>+</span></div>
+          <div class="metric-lbl">Students • Grades 1–7</div>
+        </div>
+        <div class="spotlight-card tilt-card">
+          <div class="metric-val">05</div>
+          <div class="metric-lbl">Multi-Grade Teachers</div>
+        </div>
+        <div class="spotlight-card tilt-card">
+          <div class="metric-val">80–90<span>%</span></div>
+          <div class="metric-lbl">Daily Attendance</div>
+        </div>
+        <div class="spotlight-card tilt-card">
+          <div class="metric-val">37<span>yrs</span></div>
+          <div class="metric-lbl">Headmaster S.I. Betageri</div>
+        </div>
+      </div>
+    </header>
+
+    <div class="section-divider"></div>
+
+    <!-- ====================================================================
+         SECTION 01: THE SCHOOL & WHAT ALREADY WORKS
+         ==================================================================== -->
+    <section id="school" class="container">
+      <div class="eyebrow reveal-up">01 / Field Context</div>
+      <h2 class="display-h2 reveal-up">The School &amp; What <em>Already</em> Works</h2>
+      <p class="lead-copy reveal-up">
+        Before searching for problems, we spent our visits documenting the history, leadership, and community partnerships that already sustain Sarkari Hiriya Prathamika Shaale.
+      </p>
+
+      <div class="bento-grid">
+        <article class="spotlight-card tilt-card bento-span-7 reveal-up">
+          <span class="bento-tag">Origins &amp; Leadership • Est. 1994</span>
+          <h3 class="bento-card-title">From a Single Tent to Doctors &amp; Engineers</h3>
+          <p class="bento-card-body">
+            Founded in a simple tent in <strong>1994</strong> in Shri Siddheshwara Ashraya Colony, Unakal, the school is led by veteran <strong>Headmaster S.I. Betageri</strong> (37 years of experience). Running a disciplined 8-period routine from <strong>10:30 AM to 5:05 PM</strong>, the school maintains 80–90% daily attendance and counts doctors and engineers among its alumni.
+          </p>
+          <div class="pill-row">
+            <span class="mono-pill">10:30 AM – 5:05 PM</span>
+            <span class="mono-pill">8 Periods Daily</span>
+            <span class="mono-pill">Zero Tuition</span>
+          </div>
+        </article>
+
+        <article class="spotlight-card tilt-card bento-span-5 reveal-up">
+          <span class="bento-tag">Welfare &amp; Nutrition</span>
+          <h3 class="bento-card-title">Removing Barriers to Entry</h3>
+          <p class="bento-card-body">
+            Students receive <strong>2 free pairs of uniforms, shoes, and socks</strong>, morning milk, and midday meals with eggs supported by the <strong>Azim Premji Foundation</strong>, alongside yearly health checkups by <strong>KIMS doctors</strong>.
+          </p>
+        </article>
+
+        <article class="spotlight-card tilt-card bento-span-4 reveal-up">
+          <span class="bento-tag">Digital Administration</span>
+          <h3 class="bento-card-title">Nirantar &amp; SATS</h3>
+          <p class="bento-card-body">
+            Daily attendance and academic records are already tracked digitally by staff via the <strong>Nirantar app</strong> and state <strong>SATS portal</strong>.
+          </p>
+        </article>
+
+        <article class="spotlight-card tilt-card bento-span-4 reveal-up">
+          <span class="bento-tag">NGO Infrastructure</span>
+          <h3 class="bento-card-title">FTE Assist Smart Classrooms</h3>
+          <p class="bento-card-body">
+            <strong>Round Table India (HCRT 142)</strong> and <strong>Ladies Circle India (LC 71)</strong> donated smartboards, ceiling projectors, and uniform grey metal desks.
+          </p>
+        </article>
+
+        <article class="spotlight-card tilt-card bento-span-4 reveal-up">
+          <span class="bento-tag">Classroom Culture</span>
+          <h3 class="bento-card-title">Attentive Multi-Grade Care</h3>
+          <p class="bento-card-body">
+            Five teachers manage seven grades with orderly forward-facing rows, one-on-one notebook reviews, indoor games, and Saturday physical training.
+          </p>
+        </article>
+      </div>
+    </section>
+
+    <div class="section-divider"></div>
+
+    <!-- ====================================================================
+         SECTION 02: FIELD ARCHIVE (PHOTOS & VIDEO)
+         ==================================================================== -->
+    <section id="archive" class="container">
+      <div class="eyebrow reveal-up">02 / Visual Documentation</div>
+      <h2 class="display-h2 reveal-up">Field <em>Archive</em></h2>
+      <p class="lead-copy reveal-up">
+        Photographic and video documentation from our visits to Unakal. Click any photograph to open the full-screen viewer.
+      </p>
+
+      <div class="archive-grid" id="archiveGrid"></div>
+
+      <div class="video-shell reveal-up">
+        <div class="video-stage" id="videoStage" data-cursor="PLAY">
+          <video id="fieldVideo" controls playsinline preload="metadata"></video>
+          <div class="wireframe-placeholder">
+            <span class="wf-corner wf-tl"></span>
+            <span class="wf-corner wf-tr"></span>
+            <span class="wf-corner wf-bl"></span>
+            <span class="wf-corner wf-br"></span>
+            <span class="wf-badge" id="videoWfName">media/video1.mp4</span>
+            <span class="wf-sub">Drop MP4 clip into /media folder to activate player</span>
+          </div>
+        </div>
+        <div class="video-meta">
+          <strong id="videoTitle">Field Visit Documentation Clip</strong>
+          <span class="nav-coords" id="videoSubtitle">Unakal, Hubballi • 16:9</span>
+        </div>
+      </div>
+    </section>
+
+    <div class="section-divider"></div>
+
+    <!-- ====================================================================
+         SECTION 03: ASSUMPTIONS VS. REALITY (3D FLIP CARDS)
+         ==================================================================== -->
+    <section id="assumptions" class="container">
+      <div class="eyebrow reveal-up">03 / Assumption-to-Evidence Tracker</div>
+      <div class="section-head-flex reveal-up">
+        <div>
+          <h2 class="display-h2">Expected vs. <em>Observed</em></h2>
+          <p class="lead-copy">
+            Every pre-visit assumption we carried into Unakal was tested against direct camera-lens evidence. Click any card to flip it.
+          </p>
+        </div>
+        <button type="button" class="btn-editorial" id="flipAllBtn" data-cursor="FLIP" onclick="toggleFlipAll()">
+          Flip All Cards
+        </button>
+      </div>
+
+      <div class="flip-grid">
+        <!-- Card 1 -->
+        <div class="flip-card reveal-up" role="button" tabindex="0" data-cursor="FLIP" onclick="toggleFlip(this)">
+          <div class="flip-inner">
+            <div class="flip-face flip-front">
+              <div class="flip-eyebrow"><span>01 / Infrastructure</span><span class="flip-status">Pre-Visit</span></div>
+              <p class="flip-quote">“An older government school completely devoid of modern digital tools.”</p>
+              <span class="flip-cue">Click to inspect field evidence →</span>
+            </div>
+            <div class="flip-face flip-back">
+              <div class="flip-eyebrow"><span>01 / Direct Evidence</span><span class="flip-status">Disproved</span></div>
+              <p class="flip-evidence">Found NGO-donated smartboards, ceiling projectors, and grey metal desks (Round Table India HCRT 142 &amp; Ladies Circle India LC 71), plus digital attendance via Nirantar and SATS.</p>
+              <span class="flip-cue">← Click to flip back</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Card 2 -->
+        <div class="flip-card reveal-up" role="button" tabindex="0" data-cursor="FLIP" onclick="toggleFlip(this)">
+          <div class="flip-inner">
+            <div class="flip-face flip-front">
+              <div class="flip-eyebrow"><span>02 / Faculty &amp; Discipline</span><span class="flip-status">Pre-Visit</span></div>
+              <p class="flip-quote">“Careless faculty and little classroom discipline across the campus.”</p>
+              <span class="flip-cue">Click to inspect field evidence →</span>
+            </div>
+            <div class="flip-face flip-back">
+              <div class="flip-eyebrow"><span>02 / Direct Evidence</span><span class="flip-status">Disproved</span></div>
+              <p class="flip-evidence">Observed 80–90% daily attendance, veteran staff led by Headmaster S.I. Betageri, orderly forward-facing rows, and attentive one-on-one notebook reviews.</p>
+              <span class="flip-cue">← Click to flip back</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Card 3 -->
+        <div class="flip-card reveal-up" role="button" tabindex="0" data-cursor="FLIP" onclick="toggleFlip(this)">
+          <div class="flip-inner">
+            <div class="flip-face flip-front">
+              <div class="flip-eyebrow"><span>03 / The Technology Gap</span><span class="flip-status">Pre-Visit</span></div>
+              <p class="flip-quote">“The school simply lacks hardware and needs new devices.”</p>
+              <span class="flip-cue">Click to inspect field evidence →</span>
+            </div>
+            <div class="flip-face flip-back">
+              <div class="flip-eyebrow"><span>03 / Direct Evidence</span><span class="flip-status">Disproved</span></div>
+              <p class="flip-evidence">Existing hardware sat mostly idle due to heavy multi-grade workload (5 teachers across 7 grades), an unplugged display &amp; CPU misconfiguration, and zero local IT support.</p>
+              <span class="flip-cue">← Click to flip back</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Card 4 -->
+        <div class="flip-card reveal-up" role="button" tabindex="0" data-cursor="FLIP" onclick="toggleFlip(this)">
+          <div class="flip-inner">
+            <div class="flip-face flip-front">
+              <div class="flip-eyebrow"><span>04 / Connectivity &amp; Reliability</span><span class="flip-status">Pre-Visit</span></div>
+              <p class="flip-quote">“Live internet streaming will be enough for digital lessons.”</p>
+              <span class="flip-cue">Click to inspect field evidence →</span>
+            </div>
+            <div class="flip-face flip-back">
+              <div class="flip-eyebrow"><span>04 / Direct Evidence</span><span class="flip-status">Disproved</span></div>
+              <p class="flip-evidence">A live power cut and lack of school Wi-Fi halted online demos during our visit—proving that self-contained, offline-first workflows are mandatory.</p>
+              <span class="flip-cue">← Click to flip back</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div class="section-divider"></div>
+
+    <!-- ====================================================================
+         SECTION 04: ANIMATED SVG FIVE WHYS NODE GRAPH & PLACE LENS
+         ==================================================================== -->
+    <section id="analysis" class="container">
+      <div class="eyebrow reveal-up">04 / Root-Cause Analysis &amp; PLACE Framework</div>
+      <h2 class="display-h2 reveal-up">Tracing Symptom to <em>Root Cause</em></h2>
+      <p class="lead-copy reveal-up">
+        Click each node in the Five Whys chain to trace how we moved past the surface symptom to the real operational bottleneck.
+      </p>
+
+      <div class="graph-container reveal-up">
+        <div class="svg-graph-wrap">
+          <svg class="why-svg" viewBox="0 0 840 160" role="img" aria-label="Interactive Five Whys Node Graph">
+            <!-- Connecting Paths -->
+            <line class="svg-link" id="link-0" x1="70" y1="72" x2="210" y2="72" />
+            <line class="svg-link" id="link-1" x1="210" y1="72" x2="350" y2="72" />
+            <line class="svg-link" id="link-2" x1="350" y1="72" x2="490" y2="72" />
+            <line class="svg-link" id="link-3" x1="490" y1="72" x2="630" y2="72" />
+            <line class="svg-link" id="link-4" x1="630" y1="72" x2="770" y2="72" />
+
+            <!-- Nodes -->
+            <g class="svg-node-group is-active" id="node-0" data-cursor="TRACE" onclick="selectWhy(0)">
+              <circle class="svg-node-circle" cx="70" cy="72" r="22" />
+              <text class="svg-node-label" x="70" y="118">SYMPTOM</text>
+            </g>
+            <g class="svg-node-group" id="node-1" data-cursor="TRACE" onclick="selectWhy(1)">
+              <circle class="svg-node-circle" cx="210" cy="72" r="20" />
+              <text class="svg-node-label" x="210" y="118">WHY 01</text>
+            </g>
+            <g class="svg-node-group" id="node-2" data-cursor="TRACE" onclick="selectWhy(2)">
+              <circle class="svg-node-circle" cx="350" cy="72" r="20" />
+              <text class="svg-node-label" x="350" y="118">WHY 02</text>
+            </g>
+            <g class="svg-node-group" id="node-3" data-cursor="TRACE" onclick="selectWhy(3)">
+              <circle class="svg-node-circle" cx="490" cy="72" r="20" />
+              <text class="svg-node-label" x="490" y="118">WHY 03</text>
+            </g>
+            <g class="svg-node-group" id="node-4" data-cursor="TRACE" onclick="selectWhy(4)">
+              <circle class="svg-node-circle" cx="630" cy="72" r="20" />
+              <text class="svg-node-label" x="630" y="118">WHY 04</text>
+            </g>
+            <g class="svg-node-group" id="node-5" data-cursor="TRACE" onclick="selectWhy(5)">
+              <circle class="svg-node-circle" cx="770" cy="72" r="24" />
+              <text class="svg-node-label" x="770" y="118">ROOT CAUSE</text>
+            </g>
+          </svg>
+        </div>
+
+        <div class="why-detail-panel">
+          <div class="why-detail-text">
+            <div class="why-detail-tag" id="whyTag">Step 01 / Surface Symptom</div>
+            <h3 class="why-detail-title" id="whyTitle">Idle Smartboards &amp; School PC</h3>
+            <p class="why-detail-desc" id="whyDesc">
+              Donated smartboards, ceiling projectors, and the school desktop PC sit mostly unused while teachers occasionally play YouTube videos over personal phone hotspots.
+            </p>
+          </div>
+          <button type="button" class="btn-editorial" data-cursor="NEXT" onclick="nextWhy()">Next Step →</button>
+        </div>
+      </div>
+
+      <!-- Interactive PLACE Framework Lens Switcher -->
+      <div class="place-box reveal-up">
+        <span class="bento-tag">PLACE Framework Lens Switcher</span>
+        <div class="place-tabs" role="tablist">
+          <button type="button" class="place-tab is-active" data-cursor="LENS" onclick="selectPlace('P', this)">P — Physical</button>
+          <button type="button" class="place-tab" data-cursor="LENS" onclick="selectPlace('L', this)">L — Lives &amp; Routines</button>
+          <button type="button" class="place-tab" data-cursor="LENS" onclick="selectPlace('A', this)">A — Arrangements</button>
+          <button type="button" class="place-tab" data-cursor="LENS" onclick="selectPlace('C', this)">C — Coping</button>
+          <button type="button" class="place-tab" data-cursor="LENS" onclick="selectPlace('E', this)">E — Emotions</button>
+        </div>
+        <div class="place-content" id="placeContent">
+          <h4>Physical Environment</h4>
+          <p>Single-story cream-and-brown classrooms facing a wide red-earth playground with a central flagpole. Inside, NGO-donated smartboards and ceiling projectors sit right beside traditional chalkboards and uniform grey metal desks.</p>
+        </div>
+      </div>
+    </section>
+
+    <div class="section-divider"></div>
+
+    <!-- ====================================================================
+         SECTION 05: FIVE-PHASE FIELD JOURNEY
+         ==================================================================== -->
+    <section id="journey" class="container">
+      <div class="eyebrow reveal-up">05 / Course Methodology</div>
+      <h2 class="display-h2 reveal-up">Five-Phase <em>Field</em> Journey</h2>
+      <p class="lead-copy reveal-up">
+        Step through the five phases of our Social Innovation study—from camera-lens observation to modest field testing and reflection.
+      </p>
+
+      <div class="phase-nav-strip reveal-up" role="tablist">
+        <button type="button" class="phase-btn is-active" data-cursor="PHASE" onclick="selectPhase(1, this)">01 Observation</button>
+        <button type="button" class="phase-btn" data-cursor="PHASE" onclick="selectPhase(2, this)">02 Problem ID</button>
+        <button type="button" class="phase-btn" data-cursor="PHASE" onclick="selectPhase(3, this)">03 Discernment</button>
+        <button type="button" class="phase-btn" data-cursor="PHASE" onclick="selectPhase(4, this)">04 Field Pilot</button>
+        <button type="button" class="phase-btn" data-cursor="PHASE" onclick="selectPhase(5, this)">05 Reflection</button>
+      </div>
+
+      <div class="phase-stage reveal-up">
+        <!-- Phase 1 -->
+        <div class="phase-pane is-active" id="phase-1">
+          <span class="bento-tag">Phase 01 • PLACE Framework &amp; 15-Minute Rule</span>
+          <h3>Observation Before Interpretation</h3>
+          <p>
+            Applying the <strong>PLACE framework</strong>, the <strong>15-Minute Rule</strong>, and strict <strong>Camera-Lens discipline</strong>, we recorded only what a camera or microphone could capture before drawing conclusions.
+          </p>
+          <p>
+            Using <strong>indirect questioning</strong>—asking teachers to walk us through a typical day rather than asking <em>“What is your problem?”</em>—revealed how five teachers balance seven grades with consistent care.
+          </p>
+        </div>
+
+        <!-- Phase 2 -->
+        <div class="phase-pane" id="phase-2">
+          <span class="bento-tag">Phase 02 • Five Whys &amp; Stakeholder Framing</span>
+          <h3>Problem Identification</h3>
+          <p>
+            Moving past the surface symptom of idle smartboards through the <strong>Five Whys</strong> and stakeholder conversations reframed the challenge from missing hardware to a workflow, training, and local IT support bottleneck.
+          </p>
+          <div class="phase-split">
+            <div class="phase-subcard">
+              <div class="phase-subcard-label">Surface Symptom</div>
+              <p>Smartboards, ceiling projectors, and the school PC sat largely unused during lessons.</p>
+            </div>
+            <div class="phase-subcard">
+              <div class="phase-subcard-label">Reframed Root Cause</div>
+              <p>Multi-grade teaching load (5 teachers / 7 grades), zero local IT support, and no hands-on training or prep time.</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Phase 3 -->
+        <div class="phase-pane" id="phase-3">
+          <span class="bento-tag">Phase 03 • P.E.S.L.E. &amp; Do-No-Harm Check</span>
+          <h3>Solution Discernment</h3>
+          <p>
+            We rated the school's existing coping mechanisms (chalkboards, textbooks, and occasional phone-hotspot videos) as <strong>Partially Adequate</strong>—classes ran smoothly without outside intervention.
+          </p>
+          <p>
+            Running options through <strong>P.E.S.L.E.</strong> and a <strong>Do-No-Harm check</strong> led us to reject adding new hardware or complex apps that would burden teachers. Any step had to be ₹0, low-friction, and allow an effortless fallback to chalkboards.
+          </p>
+        </div>
+
+        <!-- Phase 4 -->
+        <div class="phase-pane" id="phase-4">
+          <span class="bento-tag">Phase 04 • Modest Assumption Test</span>
+          <h3>Pilot Testing &amp; Field Reality</h3>
+          <p>
+            Rather than launching a hyped product, we tested a modest, practical workflow on-site: fixing the <strong>unplugged display and CPU configuration</strong>, demonstrating <strong>phone-to-PC USB tethering</strong>, and introducing a <strong>₹0 curated offline folder</strong> containing <strong>PhET HTML5 simulations</strong>, <strong>Khan Academy Kannada</strong>, and <strong>StoryWeaver bilingual PDFs</strong>.
+          </p>
+          <div class="phase-split">
+            <div class="phase-subcard">
+              <div class="phase-subcard-label">What Worked On-Site</div>
+              <p>Restoring the idle PC, demonstrating USB tethering, and organizing ready-to-play Kannada visual resources with minimal setup steps.</p>
+            </div>
+            <div class="phase-subcard">
+              <div class="phase-subcard-label">What Field Reality Proved</div>
+              <p>A live power cut and lack of school Wi-Fi halted online demos during our visit—directly validating the offline-first approach.</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Phase 5 -->
+        <div class="phase-pane" id="phase-5">
+          <span class="bento-tag">Phase 05 • ARC Framework &amp; Synthesis</span>
+          <h3>Synthesis &amp; Reflection</h3>
+          <p>
+            Reviewing our fieldwork through the <strong>ARC Framework</strong> reinforced a core engineering lesson: thinking like an engineer means relying on evidence, tracing root causes, and respecting existing systems—not forcing a product where a workflow or support step is what actually fits.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ====================================================================
+         KINETIC INFINITE MARQUEE
+         ==================================================================== -->
+    <div class="marquee-band" aria-hidden="true">
+      <div class="marquee-track">
+        <span>Observe Before Solving</span><span class="dot">•</span>
+        <span>Respect Existing Systems</span><span class="dot">•</span>
+        <span>Evidence Over Assumptions</span><span class="dot">•</span>
+        <span>Unakal Field Study 2026</span><span class="dot">•</span>
+        <span>Observe Before Solving</span><span class="dot">•</span>
+        <span>Respect Existing Systems</span><span class="dot">•</span>
+        <span>Evidence Over Assumptions</span><span class="dot">•</span>
+        <span>Unakal Field Study 2026</span><span class="dot">•</span>
+      </div>
+    </div>
+
+    <!-- ====================================================================
+         SECTION 06: CLOSING TAKEAWAYS
+         ==================================================================== -->
+    <section id="takeaways" class="container">
+      <div class="eyebrow reveal-up">06 / Closing Reflections</div>
+      <h2 class="display-h2 reveal-up">Two Core <em>Takeaways</em></h2>
+
+      <div class="takeaway-grid">
+        <article class="spotlight-card tilt-card reveal-up">
+          <span class="bento-tag">Takeaway 01</span>
+          <h3 class="bento-card-title">Do Not Jump to a Solution</h3>
+          <p class="bento-card-body">
+            Communities build resilient routines long before outsiders arrive. Slowing down to observe protects working systems from well-intentioned ideas that add friction.
+          </p>
+        </article>
+
+        <article class="spotlight-card tilt-card reveal-up">
+          <span class="bento-tag">Takeaway 02</span>
+          <h3 class="bento-card-title">Think Like an Engineer, Not Just a Builder</h3>
+          <p class="bento-card-body">
+            Evidence, root-cause analysis, and modest tests often point toward hands-on training, workflow clarity, or activating existing hardware rather than building something new.
+          </p>
+        </article>
+      </div>
+    </section>
+
+    <!-- ====================================================================
+         FOOTER: TEAM 4 (DIVISION J1)
+         ==================================================================== -->
+    <footer>
+      <div class="container footer-grid">
+        <div>
+          <div class="eyebrow" style="margin-bottom:10px;">Institution &amp; Field Site</div>
+          <h3 class="bento-card-title" style="font-size:1.15rem;">Social Innovation • Centre for Engineering Education Research (CEER)</h3>
+          <p class="bento-card-body">
+            KLE Technological University, Hubballi<br />
+            Field Site: Sarkari Hiriya Prathamika Shaale, Shri Siddheshwara Ashraya Colony, Unakal, Hubballi (15.3712° N, 75.1180° E)
+          </p>
+        </div>
+
+        <div>
+          <div class="eyebrow" style="margin-bottom:10px;">Team 4 • Division J1</div>
+          <div class="team-chips">
+            <span class="team-chip">Om R</span>
+            <span class="team-chip">Kris Katti</span>
+            <span class="team-chip">Vijay B</span>
+            <span class="team-chip">Praneet</span>
+            <span class="team-chip">Sakshi Naik</span>
+            <span class="team-chip">Mahantesh</span>
+          </div>
+        </div>
+      </div>
+    </footer>
+  </div>
+
+  <!-- FULL-SCREEN CINEMATIC LIGHTBOX -->
+  <div class="lightbox" id="lightbox" role="dialog" aria-modal="true" onclick="closeLightboxBg(event)">
+    <button type="button" class="lightbox-close" aria-label="Close" onclick="closeLightbox()">×</button>
+    <div class="lightbox-content">
+      <img id="lightboxImg" src="" alt="" />
+      <div class="lightbox-cap" id="lightboxCap"></div>
+    </div>
+  </div>
+
+  <!-- OPTIONAL CDN LIBRARIES (SAFE FALLBACKS IF BLOCKED OR OFFLINE) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" defer></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js" defer></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/@studio-freight/lenis@1.0.42/dist/lenis.min.js" defer></script>
+
+  <script>
+    /* ========================================================================
+       TOP-OF-SCRIPT MEDIA CONFIG — EDIT FILENAMES & CAPTIONS HERE
+       ======================================================================== */
+    const MEDIA_CONFIG = {
+      photos: [
+        { src: 'media/photo1.jpg', caption: 'Campus & Red-Earth Playground', index: 'IMG_01' },
+        { src: 'media/photo2.jpg', caption: 'FTE Assist Smart Classroom Setup', index: 'IMG_02' },
+        { src: 'media/photo3.jpg', caption: 'Daily Multi-Grade Routine', index: 'IMG_03' },
+        { src: 'media/photo4.jpg', caption: 'On-Site PC Fix & USB Tethering', index: 'IMG_04' },
+        { src: 'media/photo5.jpg', caption: 'Team 4 Field Documentation', index: 'IMG_05' }
+      ],
+      video: {
+        src: 'media/video1.mp4',
+        title: 'Field Visit Documentation Clip',
+        subtitle: 'Sarkari Hiriya Prathamika Shaale, Unakal • 16:9'
+      }
+    };
+
+    /* ========================================================================
+       1. PRELOADER CURTAIN (00 -> 100 WITH FAIL-SAFE TIMEOUT)
+       ======================================================================== */
+    (function initPreloader() {
+      const preloader = document.getElementById('preloader');
+      const countEl = document.getElementById('preloaderCount');
+      let progress = 0;
+
+      const finish = () => {
+        if (preloader.classList.contains('is-hidden')) return;
+        countEl.textContent = '100';
+        preloader.classList.add('is-hidden');
+      };
+
+      const timer = setInterval(() => {
+        progress += Math.floor(Math.random() * 14) + 8;
+        if (progress >= 100) {
+          clearInterval(timer);
+          finish();
+        } else {
+          countEl.textContent = String(progress).padStart(2, '0');
+        }
+      }, 65);
+
+      // Fail-safe so preloader never blocks the page
+      setTimeout(() => {
+        clearInterval(timer);
+        finish();
+      }, 1400);
+    })();
+
+    /* ========================================================================
+       2. FIELD ARCHIVE RENDERER (WIREFRAME FALLBACK + LIGHTBOX)
+       ======================================================================== */
+    function initArchive() {
+      const grid = document.getElementById('archiveGrid');
+      MEDIA_CONFIG.photos.forEach((item) => {
+        const card = document.createElement('figure');
+        card.className = 'archive-card reveal-up';
+        card.setAttribute('data-cursor', 'VIEW');
+
+        const frame = document.createElement('div');
+        frame.className = 'archive-frame';
+
+        const img = document.createElement('img');
+        img.src = item.src;
+        img.alt = item.caption;
+        img.loading = 'lazy';
+
+        const wf = document.createElement('div');
+        wf.className = 'wireframe-placeholder';
+        wf.innerHTML =
+          '<span class="wf-corner wf-tl"></span>' +
+          '<span class="wf-corner wf-tr"></span>' +
+          '<span class="wf-corner wf-bl"></span>' +
+          '<span class="wf-corner wf-br"></span>' +
+          '<span class="wf-badge">' + item.src + '</span>' +
+          '<span class="wf-sub">Place file in /media folder</span>';
+
+        img.onerror = () => frame.classList.add('is-missing');
+
+        frame.appendChild(img);
+        frame.appendChild(wf);
+
+        const cap = document.createElement('figcaption');
+        cap.className = 'archive-caption';
+        cap.innerHTML =
+          '<span class="archive-caption-title">' + item.caption + '</span>' +
+          '<span class="archive-caption-idx">' + item.index + '</span>';
+
+        card.appendChild(frame);
+        card.appendChild(cap);
+
+        card.addEventListener('click', () => {
+          if (!frame.classList.contains('is-missing')) {
+            openLightbox(item.src, item.caption);
+          }
+        });
+
+        grid.appendChild(card);
+      });
+
+      // Video setup
+      const videoStage = document.getElementById('videoStage');
+      const videoEl = document.getElementById('fieldVideo');
+      document.getElementById('videoTitle').textContent = MEDIA_CONFIG.video.title;
+      document.getElementById('videoSubtitle').textContent = MEDIA_CONFIG.video.subtitle;
+      document.getElementById('videoWfName').textContent = MEDIA_CONFIG.video.src;
+
+      const source = document.createElement('source');
+      source.src = MEDIA_CONFIG.video.src;
+      source.type = 'video/mp4';
+      source.addEventListener('error', () => videoStage.classList.add('is-missing'));
+      videoEl.addEventListener('error', () => videoStage.classList.add('is-missing'));
+      videoEl.appendChild(source);
+    }
+
+    function openLightbox(src, caption) {
+      document.getElementById('lightboxImg').src = src;
+      document.getElementById('lightboxCap').textContent = caption;
+      document.getElementById('lightbox').classList.add('is-open');
+    }
+
+    function closeLightbox() {
+      document.getElementById('lightbox').classList.remove('is-open');
+    }
+
+    function closeLightboxBg(e) {
+      if (e.target.id === 'lightbox') closeLightbox();
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') closeLightbox();
+    });
+
+    /* ========================================================================
+       3. INTERACTIVE 3D FLIP CARDS
+       ======================================================================== */
+    function toggleFlip(card) {
+      card.classList.toggle('is-flipped');
+      syncFlipAllBtn();
+    }
+
+    function toggleFlipAll() {
+      const cards = document.querySelectorAll('.flip-card');
+      const shouldFlip = Array.from(cards).some((c) => !c.classList.contains('is-flipped'));
+      cards.forEach((c) => c.classList.toggle('is-flipped', shouldFlip));
+      syncFlipAllBtn();
+    }
+
+    function syncFlipAllBtn() {
+      const cards = document.querySelectorAll('.flip-card');
+      const allFlipped = Array.from(cards).every((c) => c.classList.contains('is-flipped'));
+      document.getElementById('flipAllBtn').textContent = allFlipped ? 'Reset All Cards' : 'Flip All Cards';
+    }
+
+    /* ========================================================================
+       4. INTERACTIVE SVG FIVE WHYS NODE GRAPH & PLACE LENS
+       ======================================================================== */
+    const WHY_STEPS = [
+      {
+        tag: 'Step 01 / Surface Symptom',
+        title: 'Idle Smartboards & School PC',
+        desc: 'Donated smartboards, ceiling projectors, and the school desktop PC sit mostly unused while teachers occasionally play YouTube videos over personal phone hotspots.'
+      },
+      {
+        tag: 'Step 02 / Why #1',
+        title: 'Why do teachers avoid turning on the smartboard & PC?',
+        desc: 'Setting up the computer, finding relevant Kannada-medium content, and troubleshooting cables takes too much time out of a 45-minute period.'
+      },
+      {
+        tag: 'Step 03 / Why #2',
+        title: 'Why is there no spare prep time between periods?',
+        desc: 'Only 5 teachers manage 113 students across 7 different grades simultaneously, leaving zero buffer for technical setup.'
+      },
+      {
+        tag: 'Step 04 / Why #3',
+        title: 'Why did minor issues like an unplugged display stay unfixed?',
+        desc: 'The school has no dedicated local IT support staff once external NGO installation wraps up.'
+      },
+      {
+        tag: 'Step 05 / Why #4',
+        title: 'Why did staff fall back to personal phone hotspots?',
+        desc: 'There is no school Wi-Fi, power cuts interrupt live streaming, and teachers received no hands-on training for an offline workflow.'
+      },
+      {
+        tag: 'Step 06 / Root Cause (Non-Technical)',
+        title: 'Workflow, Training & Local Support Bottleneck',
+        desc: 'The gap was never a hardware shortage—it was the absence of hands-on training, local troubleshooting support, and a zero-prep offline workflow built for multi-grade teaching.'
+      }
+    ];
+
+    let currentWhy = 0;
+
+    function selectWhy(idx) {
+      currentWhy = idx;
+      for (let i = 0; i < WHY_STEPS.length; i++) {
+        const node = document.getElementById('node-' + i);
+        node.classList.toggle('is-active', i === idx);
+        node.classList.toggle('is-passed', i < idx);
+        if (i < WHY_STEPS.length - 1) {
+          document.getElementById('link-' + i).classList.toggle('is-lit', i < idx);
+        }
+      }
+      document.getElementById('whyTag').textContent = WHY_STEPS[idx].tag;
+      document.getElementById('whyTitle').textContent = WHY_STEPS[idx].title;
+      document.getElementById('whyDesc').textContent = WHY_STEPS[idx].desc;
+    }
+
+    function nextWhy() {
+      selectWhy((currentWhy + 1) % WHY_STEPS.length);
+    }
+
+    const PLACE_DATA = {
+      P: {
+        title: 'Physical Environment',
+        desc: 'Single-story cream-and-brown classrooms facing a wide red-earth playground with a central flagpole. Inside, NGO-donated smartboards and ceiling projectors sit right beside traditional chalkboards and uniform grey metal desks.'
+      },
+      L: {
+        title: 'Lives & Routines',
+        desc: 'A disciplined 8-period day from 10:30 AM to 5:05 PM, with morning milk, midday meals with eggs (Azim Premji Foundation), indoor games during breaks, and Saturday physical training.'
+      },
+      A: {
+        title: 'Arrangements & Systems',
+        desc: 'Five teachers manage 113 students across 7 grades; attendance is tracked digitally via the Nirantar app and SATS portal, supported by Round Table India (HCRT 142), Ladies Circle India (LC 71), and yearly KIMS doctor checkups.'
+      },
+      C: {
+        title: 'Coping Mechanisms',
+        desc: 'Rated Partially Adequate: teachers keep classes moving reliably with chalkboards, textbooks, and occasional YouTube videos over personal phone hotspots when school hardware or connectivity stalls.'
+      },
+      E: {
+        title: 'Emotions & Atmosphere',
+        desc: 'Orderly, attentive classrooms with one-on-one notebook reviews and quiet institutional pride under Headmaster S.I. Betageri—backed by alumni who have become doctors and engineers.'
+      }
+    };
+
+    function selectPlace(key, btn) {
+      document.querySelectorAll('.place-tab').forEach((b) => b.classList.remove('is-active'));
+      btn.classList.add('is-active');
+      document.getElementById('placeContent').innerHTML =
+        '<h4>' + PLACE_DATA[key].title + '</h4><p>' + PLACE_DATA[key].desc + '</p>';
+    }
+
+    /* ========================================================================
+       5. FIVE-PHASE STEPPER
+       ======================================================================== */
+    function selectPhase(num, btn) {
+      document.querySelectorAll('.phase-btn').forEach((b) => b.classList.remove('is-active'));
+      btn.classList.add('is-active');
+      document.querySelectorAll('.phase-pane').forEach((p, idx) => {
+        p.classList.toggle('is-active', idx + 1 === num);
+      });
+    }
+
+    /* ========================================================================
+       6. 3D TILT & MOUSE-TRACKING RADIAL SPOTLIGHT BORDERS
+       ======================================================================== */
+    function initSpotlightTilt() {
+      const cards = document.querySelectorAll('.spotlight-card');
+      cards.forEach((card) => {
+        card.addEventListener('mousemove', (e) => {
+          const rect = card.getBoundingClientRect();
+          const x = e.clientX - rect.left;
+          const y = e.clientY - rect.top;
+          card.style.setProperty('--mx', x + 'px');
+          card.style.setProperty('--my', y + 'px');
+
+          if (card.classList.contains('tilt-card') && window.innerWidth > 768) {
+            const rx = ((y / rect.height) - 0.5) * -6;
+            const ry = ((x / rect.width) - 0.5) * 6;
+            card.style.transform = `perspective(900px) rotateX(${rx}deg) rotateY(${ry}deg)`;
+          }
+        });
+
+        card.addEventListener('mouseleave', () => {
+          card.style.transform = 'perspective(900px) rotateX(0deg) rotateY(0deg)';
+        });
+      });
+    }
+
+    /* ========================================================================
+       7. CUSTOM MAGNETIC CURSOR & FX CONTROLS HUD
+       ======================================================================== */
+    const fxState = { webgl: true, cursor: true, grain: true };
+
+    function toggleFX(type) {
+      fxState[type] = !fxState[type];
+      if (type === 'webgl') {
+        document.body.classList.toggle('fx-no-webgl', !fxState.webgl);
+        document.getElementById('toggleWebgl').classList.toggle('is-on', fxState.webgl);
+      } else if (type === 'grain') {
+        document.body.classList.toggle('fx-no-grain', !fxState.grain);
+        document.getElementById('toggleGrain').classList.toggle('is-on', fxState.grain);
+      } else if (type === 'cursor') {
+        const allow = fxState.cursor && window.matchMedia('(pointer: fine)').matches;
+        document.body.classList.toggle('custom-cursor-active', allow);
+        document.getElementById('toggleCursor').classList.toggle('is-on', fxState.cursor);
+      }
+    }
+
+    function initMagneticCursor() {
+      if (!window.matchMedia('(pointer: fine)').matches) {
+        document.getElementById('toggleCursor').classList.remove('is-on');
+        return;
+      }
+      document.body.classList.add('custom-cursor-active');
+      const dot = document.getElementById('cursorDot');
+      const ring = document.getElementById('cursorRing');
+
+      let mx = window.innerWidth / 2, my = window.innerHeight / 2;
+      let rx = mx, ry = my;
+
+      window.addEventListener('mousemove', (e) => {
+        mx = e.clientX;
+        my = e.clientY;
+        dot.style.left = mx + 'px';
+        dot.style.top = my + 'px';
+      });
+
+      document.addEventListener('mouseover', (e) => {
+        const target = e.target.closest('[data-cursor]');
+        if (target) {
+          ring.textContent = target.getAttribute('data-cursor');
+          ring.classList.add('is-labeled');
+        }
+      });
+
+      document.addEventListener('mouseout', (e) => {
+        if (e.target.closest('[data-cursor]')) {
+          ring.textContent = '';
+          ring.classList.remove('is-labeled');
+        }
+      });
+
+      function tickCursor() {
+        rx += (mx - rx) * 0.16;
+        ry += (my - ry) * 0.16;
+        ring.style.left = rx + 'px';
+        ring.style.top = ry + 'px';
+        requestAnimationFrame(tickCursor);
+      }
+      tickCursor();
+    }
+
+    /* ========================================================================
+       8. THREE.JS WEBGL 3D PARTICLE TOPOGRAPHY FIELD
+       ======================================================================== */
+    function initWebGLTopography() {
+      if (typeof THREE === 'undefined') return;
+      try {
+        const canvas = document.getElementById('webgl-canvas');
+        const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true });
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        renderer.setSize(window.innerWidth, window.innerHeight);
+
+        const scene = new THREE.Scene();
+        const camera = new THREE.PerspectiveCamera(55, window.innerWidth / window.innerHeight, 0.1, 100);
+        camera.position.set(0, 6.5, 16);
+        camera.lookAt(0, 0, 0);
+
+        const cols = 64, rows = 44;
+        const count = cols * rows;
+        const positions = new Float32Array(count * 3);
+        const colors = new Float32Array(count * 3);
+
+        const cTerracotta = new THREE.Color('#D96B43');
+        const cAmber = new THREE.Color('#F2B84B');
+        const cChalk = new THREE.Color('#3A3835');
+
+        let ptr = 0;
+        for (let r = 0; r < rows; r++) {
+          for (let c = 0; c < cols; c++) {
+            const x = (c - cols / 2) * 0.55;
+            const z = (r - rows / 2) * 0.55;
+            positions[ptr * 3] = x;
+            positions[ptr * 3 + 1] = 0;
+            positions[ptr * 3 + 2] = z;
+
+            const mix = Math.random();
+            const col = mix > 0.82 ? cAmber : (mix > 0.45 ? cTerracotta : cChalk);
+            colors[ptr * 3] = col.r;
+            colors[ptr * 3 + 1] = col.g;
+            colors[ptr * 3 + 2] = col.b;
+            ptr++;
+          }
+        }
+
+        const geo = new THREE.BufferGeometry();
+        geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+        geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+
+        const mat = new THREE.PointsMaterial({
+          size: 0.085,
+          vertexColors: true,
+          transparent: true,
+          opacity: 0.78
+        });
+
+        const points = new THREE.Points(geo, mat);
+        scene.add(points);
+
+        let mouseX = 0, mouseY = 0;
+        window.addEventListener('mousemove', (e) => {
+          mouseX = (e.clientX / window.innerWidth - 0.5) * 2;
+          mouseY = (e.clientY / window.innerHeight - 0.5) * 2;
+        });
+
+        window.addEventListener('resize', () => {
+          camera.aspect = window.innerWidth / window.innerHeight;
+          camera.updateProjectionMatrix();
+          renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+
+        const clock = new THREE.Clock();
+        function animate() {
+          requestAnimationFrame(animate);
+          if (!fxState.webgl) return;
+
+          const t = clock.getElapsedTime() * 0.55;
+          const pos = geo.attributes.position.array;
+          let i = 0;
+          for (let r = 0; r < rows; r++) {
+            for (let c = 0; c < cols; c++) {
+              const x = pos[i * 3];
+              const z = pos[i * 3 + 2];
+              pos[i * 3 + 1] =
+                Math.sin(x * 0.35 + t) * 0.75 +
+                Math.cos(z * 0.32 + t * 0.8) * 0.65;
+              i++;
+            }
+          }
+          geo.attributes.position.needsUpdate = true;
+          points.rotation.y += (mouseX * 0.14 - points.rotation.y) * 0.03;
+          points.rotation.x += (mouseY * 0.08 - points.rotation.x) * 0.03;
+
+          renderer.render(scene, camera);
+        }
+        animate();
+      } catch (err) {
+        console.warn('WebGL fallback:', err);
+      }
+    }
+
+    /* ========================================================================
+       9. LENIS SMOOTH SCROLL, GSAP SCROLLTRIGGER & PROGRESS BAR
+       ======================================================================== */
+    function initMotion() {
+      // Scroll progress bar
+      window.addEventListener('scroll', () => {
+        const docH = document.documentElement.scrollHeight - window.innerHeight;
+        const pct = docH > 0 ? (window.scrollY / docH) * 100 : 0;
+        document.getElementById('scrollProgress').style.width = pct + '%';
+      });
+
+      // Optional Lenis smooth scroll
+      if (typeof Lenis !== 'undefined') {
+        const lenis = new Lenis({ duration: 1.15, smoothWheel: true });
+        function raf(time) {
+          lenis.raf(time);
+          requestAnimationFrame(raf);
+        }
+        requestAnimationFrame(raf);
+      }
+
+      // Optional GSAP + ScrollTrigger reveals (content stays 100% visible if CDN fails)
+      if (typeof gsap !== 'undefined' && typeof ScrollTrigger !== 'undefined') {
+        gsap.registerPlugin(ScrollTrigger);
+        gsap.utils.toArray('.reveal-up').forEach((el) => {
+          gsap.from(el, {
+            y: 26,
+            opacity: 0,
+            duration: 0.8,
+            ease: 'power3.out',
+            scrollTrigger: {
+              trigger: el,
+              start: 'top 88%',
+              once: true
+            }
+          });
+        });
+      }
+    }
+
+    /* ========================================================================
+       10. BOOTSTRAP ON WINDOW LOAD
+       ======================================================================== */
+    window.addEventListener('load', () => {
+      initArchive();
+      initSpotlightTilt();
+      initMagneticCursor();
+      initWebGLTopography();
+      initMotion();
+    });
+  </script>
+</body>
+</html>
